@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyFlow · Organizador de tareas escolares</title>
+<style>
+/* ============ Paleta y variables ============ */
+:root{
+  --bg:#EEF3FA; --card:#FFFFFF; --ink:#1E2A44; --muted:#6B7690; --line:#E2E9F3;
+  --primary:#5668F2; --primary-soft:#E8EBFF;
+  --green:#2FB38C; --green-soft:#DDF5EC;
+  --amber:#E9A23B; --amber-soft:#FFF1DA;
+  --red:#E5576B; --red-soft:#FFE4E8;
+  --radius:16px;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+
+/* ============ Encabezado ============ */
+header{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.logo{width:48px;height:48px;border-radius:14px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+
+/* ============ Tarjetas ============ */
+.card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:0 1px 3px rgba(30,42,68,.06),0 8px 24px rgba(30,42,68,.05)}
+h2{margin:0 0 14px;font-size:1.1rem}
+
+/* ============ Resumen ============ */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat{padding:16px;border-radius:var(--radius);background:var(--card);border-left:6px solid var(--primary);box-shadow:0 1px 3px rgba(30,42,68,.06)}
+.stat.pending{border-color:var(--amber)} .stat.done{border-color:var(--green)}
+.stat b{display:block;font-size:2rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.9rem}
+
+/* ============ Distribución ============ */
+.layout{display:grid;gap:20px;grid-template-columns:1fr}
+@media(min-width:880px){.layout{grid-template-columns:340px 1fr;align-items:start}}
+.side{display:grid;gap:20px}
+
+/* ============ Formulario ============ */
+.field{margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#FAFCFF}
+input:focus,select:focus{border-color:var(--primary)}
+.invalid{border-color:var(--red)}
+.error{color:var(--red);font-size:.85rem;margin:4px 0 0;min-height:1.1em}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;cursor:pointer;transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(.96)} .btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:#fff;width:100%}
+.btn-soft{background:var(--primary-soft);color:var(--primary);width:100%}
+.btn-ghost{background:transparent;color:var(--muted);padding:8px 10px;border:1.5px solid var(--line)}
+
+/* ============ Filtros ============ */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.filters{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px}
+.filter{border:0;background:transparent;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--muted)}
+.filter[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:0 1px 3px rgba(30,42,68,.12)}
+
+/* ============ Lista de tareas ============ */
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:14px;border-left:6px solid var(--muted)}
+.task.p-alta{border-left-color:var(--red)} .task.p-media{border-left-color:var(--amber)} .task.p-baja{border-left-color:var(--green)}
+.task.is-done{opacity:.6} .task.is-done .t-name{text-decoration:line-through}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--primary);background:#fff;cursor:pointer;display:grid;place-items:center;color:#fff;font-weight:700;padding:0}
+.is-done .check{background:var(--green);border-color:var(--green)}
+.t-name{font-weight:600;word-break:break-word}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:.78rem;padding:3px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-weight:600}
+.tag.alta{background:var(--red-soft);color:#B8324A} .tag.media{background:var(--amber-soft);color:#9A6410} .tag.baja{background:var(--green-soft);color:#1B7F61}
+.tag.due{background:var(--bg);color:var(--muted)} .tag.due.late{background:var(--red-soft);color:#B8324A} .tag.due.soon{background:var(--amber-soft);color:#9A6410}
+.del{background:transparent;border:0;cursor:pointer;color:var(--muted);font-size:1.1rem;padding:8px;border-radius:8px}
+.del:hover{background:var(--red-soft);color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+
+/* ============ Asistente de estudio ============ */
+.assistant{background:linear-gradient(160deg,#F4F2FF,#EAF6FF)}
+.assistant p.lead{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+#assistantOutput{margin-top:14px;display:grid;gap:10px}
+.advice-headline{font-weight:700}
+.rank{background:var(--card);border-radius:12px;padding:12px;font-size:.9rem}
+.rank strong{display:block}
+.rank small{color:var(--muted)}
+.tips{margin:0;padding-left:18px;font-size:.9rem}
+.tips li{margin-bottom:6px}
+
+/* ============ Aviso temporal ============ */
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.show{opacity:1}
+@media(max-width:480px){.stat b{font-size:1.6rem}.task{grid-template-columns:auto 1fr}.del{grid-column:2;justify-self:end}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">S</div>
+    <div>
+      <h1>StudyFlow</h1>
+      <p>Tus tareas, fechas de entrega y prioridades en un solo lugar.</p>
+    </div>
+  </header>
+
+  <!-- Resumen de tareas -->
+  <section class="stats" aria-label="Resumen">
+    <div class="stat"><b id="statTotal">0</b><span>Total de tareas</span></div>
+    <div class="stat pending"><b id="statPending">0</b><span>Pendientes</span></div>
+    <div class="stat done"><b id="statDone">0</b><span>Completadas</span></div>
+  </section>
+
+  <div class="layout">
+    <div class="side">
+      <!-- Formulario para agregar tareas -->
+      <section class="card">
+        <h2>Nueva tarea</h2>
+        <form id="taskForm" novalidate>
+          <div class="field">
+            <label for="taskName">Nombre de la tarea</label>
+            <input id="taskName" type="text" maxlength="80" placeholder="Ej. Resumen del capítulo 3" autocomplete="off">
+            <p class="error" id="errName" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="taskSubject">Asignatura</label>
+            <input id="taskSubject" type="text" maxlength="40" placeholder="Ej. Historia" autocomplete="off">
+            <p class="error" id="errSubject" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="taskDate">Fecha de entrega</label>
+            <input id="taskDate" type="date">
+            <p class="error" id="errDate" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="taskPriority">Prioridad</label>
+            <select id="taskPriority">
+              <option value="baja">Baja</option>
+              <option value="media" selected>Media</option>
+              <option value="alta">Alta</option>
+            </select>
+            <p class="error" id="errPriority" role="alert"></p>
+          </div>
+          <button class="btn btn-primary" type="submit">Agregar tarea</button>
+        </form>
+      </section>
+
+      <!-- Asistente de estudio -->
+      <section class="card assistant">
+        <h2>Asistente de estudio</h2>
+        <p class="lead">Analiza tus tareas pendientes según su fecha de entrega y prioridad, y te dice por dónde empezar.</p>
+        <button class="btn btn-soft" id="assistantBtn" type="button">Recomendar qué hacer primero</button>
+        <div id="assistantOutput" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- Lista de tareas -->
+    <main class="card">
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filtrar tareas">
+          <button class="filter" data-filter="all" aria-pressed="true">Todas</button>
+          <button class="filter" data-filter="pending" aria-pressed="false">Pendientes</button>
+          <button class="filter" data-filter="done" aria-pressed="false">Completadas</button>
+        </div>
+        <button class="btn btn-ghost" id="clearDoneBtn" type="button">Borrar completadas</button>
+      </div>
+      <ul class="tasks" id="taskList"></ul>
+    </main>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ==========================================================
+   StudyFlow · lógica de la aplicación
+   ========================================================== */
+const STORAGE_KEY = "studyflow.tasks.v1";   // clave donde se guardan las tareas
+const PRIORITIES = ["baja", "media", "alta"];
+const $ = (id) => document.getElementById(id);
+
+let tasks = loadTasks();        // arreglo con todas las tareas
+let currentFilter = "all";      // all | pending | done
+let assistantVisible = false;   // para refrescar el asistente si cambian las tareas
+
+/* ---------- Almacenamiento (localStorage) ---------- */
+function loadTasks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    // Solo aceptamos tareas con estructura válida
+    return Array.isArray(saved) ? saved.filter(t => t && t.id && t.name && parseDate(t.dueDate)) : [];
+  } catch (e) { return []; }
+}
+function saveTasks() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+  catch (e) { showToast("No se pudo guardar en este navegador."); }
+}
+
+/* ---------- Utilidades de fechas ---------- */
+function todayStart() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function toISO(d) { // Date -> "YYYY-MM-DD" en hora local
+  const m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function parseDate(text) { // "YYYY-MM-DD" -> Date local, o null si es inválida
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text || "")) return null;
+  const [y, m, d] = text.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const valid = date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+  return valid ? date : null;
+}
+function daysUntil(text) { return Math.round((parseDate(text) - todayStart()) / 86400000); }
+function dueLabel(days) {
+  if (days < 0) return "Vencida hace " + (-days) + (days === -1 ? " día" : " días");
+  if (days === 0) return "Vence hoy";
+  if (days === 1) return "Vence mañana";
+  return "Vence en " + days + " días";
+}
+function formatDate(text) {
+  return parseDate(text).toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+/* ---------- Validación del formulario ---------- */
+function validateForm(name, subject, date, priority) {
+  const errors = {};
+  if (name.length < 3) errors.name = name ? "Escribe al menos 3 caracteres." : "El nombre de la tarea es obligatorio.";
+  if (!subject) errors.subject = "La asignatura es obligatoria.";
+  else if (subject.length < 2) errors.subject = "Escribe al menos 2 caracteres.";
+  const parsed = parseDate(date);
+  if (!date) errors.date = "Elige una fecha de entrega.";
+  else if (!parsed) errors.date = "La fecha no es válida.";
+  else if (daysUntil(date) < 0) errors.date = "La fecha no puede ser anterior a hoy.";
+  else if (daysUntil(date) > 365 * 3) errors.date = "La fecha está demasiado lejos (máximo 3 años).";
+  if (!PRIORITIES.includes(priority)) errors.priority = "Elige una prioridad válida.";
+  return errors;
+}
+function showErrors(errors) {
+  const map = { name: ["taskName", "errName"], subject: ["taskSubject", "errSubject"], date: ["taskDate", "errDate"], priority: ["taskPriority", "errPriority"] };
+  for (const key in map) {
+    $(map[key][1]).textContent = errors[key] || "";
+    $(map[key][0]).classList.toggle("invalid", Boolean(errors[key]));
+  }
+}
+
+/* ---------- Acciones sobre las tareas ---------- */
+function addTask(name, subject, dueDate, priority) {
+  tasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, subject, dueDate, priority, done: false });
+  saveTasks(); render();
+}
+function toggleTask(id) {
+  const task = tasks.find(t => t.id === id);
+  if (task) { task.done = !task.done; saveTasks(); render(); }
+}
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks(); render(); showToast("Tarea eliminada.");
+}
+
+/* ---------- Dibujo en pantalla ---------- */
+// Crea un elemento con texto seguro (textContent evita inyección de HTML)
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function render() {
+  // Resumen
+  const doneCount = tasks.filter(t => t.done).length;
+  $("statTotal").textContent = tasks.length;
+  $("statDone").textContent = doneCount;
+  $("statPending").textContent = tasks.length - doneCount;
+
+  // Filtro + orden: pendientes primero, luego por fecha y prioridad
+  const weight = { alta: 0, media: 1, baja: 2 };
+  const visible = tasks
+    .filter(t => currentFilter === "all" || (currentFilter === "done" ? t.done : !t.done))
+    .sort((a, b) => (a.done - b.done) || a.dueDate.localeCompare(b.dueDate) || weight[a.priority] - weight[b.priority]);
+
+  const list = $("taskList");
+  list.innerHTML = "";
+  if (!visible.length) {
+    const msgs = { all: "Aún no tienes tareas. Agrega la primera con el formulario.", pending: "No tienes tareas pendientes. ¡Buen trabajo!", done: "Todavía no has completado ninguna tarea." };
+    list.appendChild(el("li", "empty", msgs[currentFilter]));
+  }
+  visible.forEach(task => list.appendChild(buildTaskItem(task)));
+  if (assistantVisible) renderAssistant();
+}
+function buildTaskItem(task) {
+  const days = daysUntil(task.dueDate);
+  const li = el("li", "task p-" + task.priority + (task.done ? " is-done" : ""));
+  li.dataset.id = task.id;
+
+  const check = el("button", "check", task.done ? "✓" : "");
+  check.type = "button";
+  check.setAttribute("aria-label", (task.done ? "Marcar como pendiente: " : "Marcar como completada: ") + task.name);
+  check.addEventListener("click", () => toggleTask(task.id));
+
+  const body = el("div");
+  body.appendChild(el("div", "t-name", task.name));
+  const tags = el("div", "tags");
+  tags.appendChild(el("span", "tag", task.subject));
+  tags.appendChild(el("span", "tag " + task.priority, "Prioridad " + task.priority));
+  const dueClass = task.done ? "" : days < 0 ? " late" : days <= 2 ? " soon" : "";
+  tags.appendChild(el("span", "tag due" + dueClass, formatDate(task.dueDate) + (task.done ? "" : " · " + dueLabel(days))));
+  body.appendChild(tags);
+
+  const del = el("button", "del", "✕");
+  del.type = "button";
+  del.setAttribute("aria-label", "Eliminar tarea: " + task.name);
+  del.addEventListener("click", () => { if (confirm("¿Eliminar la tarea \"" + task.name + "\"?")) deleteTask(task.id); });
+
+  li.append(check, body, del);
+  return li;
+}
+
+/* ==========================================================
+   ASISTENTE DE ESTUDIO
+   Calcula una puntuación para cada tarea pendiente:
+   puntos de urgencia (según días restantes) + puntos de prioridad.
+   Luego ordena y explica el porqué de cada recomendación.
+   ========================================================== */
+function urgencyPoints(days) {
+  if (days < 0) return 100 + Math.min(-days, 10); // vencida: máxima urgencia
+  if (days === 0) return 95;
+  if (days === 1) return 80;
+  if (days <= 3) return 65;
+  if (days <= 7) return 45;
+  if (days <= 14) return 25;
+  return 10;
+}
+const PRIORITY_POINTS = { alta: 30, media: 15, baja: 0 };
+const SUGGESTED_MINUTES = { alta: "60–90", media: "45", baja: "30" };
+
+function explainTask(task, days) {
+  let when;
+  if (days < 0) when = "Ya está vencida (" + dueLabel(days).toLowerCase() + "). Entrégala cuanto antes o avisa a tu profesor.";
+  else if (days === 0) when = "Vence hoy: es lo más urgente.";
+  else if (days === 1) when = "Vence mañana, no la dejes para última hora.";
+  else if (days <= 3) when = "Vence en " + days + " días: empieza hoy para llegar con calma.";
+  else if (days <= 7) when = "Vence en " + days + " días: planifica empezarla esta semana.";
+  else when = "Vence en " + days + " días: hay tiempo, pero avanza un poco cada día.";
+  const pr = task.priority === "alta" ? " Tiene prioridad alta." : task.priority === "baja" ? " Su prioridad es baja." : "";
+  return when + pr + " Dedícale unos " + SUGGESTED_MINUTES[task.priority] + " min.";
+}
+
+function buildAdvice() {
+  const pending = tasks.filter(t => !t.done).map(t => {
+    const days = daysUntil(t.dueDate);
+    return { task: t, days, score: urgencyPoints(days) + PRIORITY_POINTS[t.priority] };
+  }).sort((a, b) => b.score - a.score || a.days - b.days);
+
+  const result = { headline: "", ranking: [], tips: [] };
+  if (!tasks.length) { result.headline = "Aún no hay tareas para analizar. Agrega algunas y vuelve a consultarme."; return result; }
+  if (!pending.length) { result.headline = "¡Todo al día! Completaste todas tus tareas. Aprovecha para repasar o adelantar contenido."; return result; }
+
+  result.ranking = pending.slice(0, 5);
+  const first = pending[0];
+  result.headline = "Empieza por «" + first.task.name + "» (" + first.task.subject + "). " + (first.days < 0 ? "Está vencida." : first.days === 0 ? "Vence hoy." : "Es la que más puntúa entre urgencia y prioridad.");
+
+  // Consejos según patrones encontrados en los datos
+  const overdue = pending.filter(p => p.days < 0).length;
+  const today = pending.filter(p => p.days === 0).length;
+  if (overdue) result.tips.push("Tienes " + overdue + " tarea(s) vencida(s). Resuélvelas antes de empezar nuevas.");
+  if (today > 1) result.tips.push("Hay " + today + " tareas que vencen hoy. Divide tu tarde en bloques y empieza por la de mayor prioridad.");
+
+  const bySubject = {};
+  pending.forEach(p => { const k = p.task.subject.toLowerCase(); (bySubject[k] = bySubject[k] || []).push(p); });
+  Object.values(bySubject).forEach(group => {
+    if (group.length >= 3) result.tips.push("Acumulas " + group.length + " tareas pendientes de " + group[0].task.subject + ". Agrúpalas en una misma sesión para mantener el hilo.");
+  });
+
+  const byDate = {};
+  pending.forEach(p => { (byDate[p.task.dueDate] = byDate[p.task.dueDate] || []).push(p); });
+  Object.entries(byDate).forEach(([date, group]) => {
+    if (group.length >= 3 && group[0].days >= 0) result.tips.push("El " + formatDate(date) + " se juntan " + group.length + " entregas. Adelanta algunas en los días anteriores.");
+  });
+
+  const farHigh = pending.filter(p => p.task.priority === "alta" && p.days > 7);
+  if (farHigh.length) result.tips.push("«" + farHigh[0].task.name + "» es de prioridad alta pero aún tienes tiempo: haz un borrador esta semana para evitar el estrés.");
+
+  const lowSoon = pending.filter(p => p.task.priority === "baja" && p.days >= 0 && p.days <= 1);
+  if (lowSoon.length) result.tips.push("«" + lowSoon[0].task.name + "» es de prioridad baja, pero vence pronto: resuélvela rápido para quitártela de encima.");
+
+  if (!result.tips.length) result.tips.push("Tu carga está bien repartida. Trabaja en bloques de 25–45 minutos con descansos cortos.");
+  return result;
+}
+
+function renderAssistant() {
+  assistantVisible = true;
+  const advice = buildAdvice();
+  const out = $("assistantOutput");
+  out.innerHTML = "";
+  out.appendChild(el("div", "advice-headline", advice.headline));
+  advice.ranking.forEach((item, index) => {
+    const box = el("div", "rank");
+    box.appendChild(el("strong", "", (index + 1) + ". " + item.task.name + " · " + item.task.subject));
+    box.appendChild(el("small", "", explainTask(item.task, item.days)));
+    out.appendChild(box);
+  });
+  if (advice.tips.length) {
+    out.appendChild(el("strong", "", "Consejos"));
+    const ul = el("ul", "tips");
+    advice.tips.forEach(t => ul.appendChild(el("li", "", t)));
+    out.appendChild(ul);
+  }
+}
+
+/* ---------- Aviso temporal ---------- */
+let toastTimer;
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+/* ---------- Eventos ---------- */
+$("taskForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = $("taskName").value.trim().replace(/\s+/g, " ");
+  const subject = $("taskSubject").value.trim().replace(/\s+/g, " ");
+  const date = $("taskDate").value;
+  const priority = $("taskPriority").value;
+
+  const errors = validateForm(name, subject, date, priority);
+  showErrors(errors);
+  if (Object.keys(errors).length) return;   // si hay errores, no se guarda
+
+  addTask(name, subject, date, priority);
+  event.target.reset();
+  $("taskPriority").value = "media";
+  $("taskName").focus();
+  showToast("Tarea agregada.");
+});
+document.querySelectorAll(".filter").forEach(btn => btn.addEventListener("click", () => {
+  currentFilter = btn.dataset.filter;
+  document.querySelectorAll(".filter").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  render();
+}));
+$("assistantBtn").addEventListener("click", renderAssistant);
+$("clearDoneBtn").addEventListener("click", () => {
+  const count = tasks.filter(t => t.done).length;
+  if (!count) return showToast("No hay tareas completadas para borrar.");
+  if (confirm("¿Borrar las " + count + " tareas completadas?")) { tasks = tasks.filter(t => !t.done); saveTasks(); render(); }
+});
+
+/* ---------- Inicio ---------- */
+$("taskDate").min = toISO(new Date());   // el calendario no deja elegir fechas pasadas
+render();
+</script>
+</body>
+</html>
